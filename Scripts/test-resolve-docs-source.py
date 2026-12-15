@@ -72,7 +72,6 @@ class DispatchedSourceTests(unittest.TestCase):
                     "repository": {"full_name": resolver.SOURCE_REPOSITORY},
                     "path": ".github/workflows/docs-pages.yml", "status": "in_progress"}
         self.jobs = [
-            {"name": "Documentation content validation", "status": "completed", "conclusion": "success"},
             {"name": "Build documentation site", "status": "completed", "conclusion": "success"},
             {"name": "Publish and verify canonical documentation", "status": "in_progress", "conclusion": None},
         ]
@@ -84,12 +83,12 @@ class DispatchedSourceTests(unittest.TestCase):
         if path == "actions/runs/8/jobs?filter=latest&per_page=100": return {"jobs": self.jobs}
         raise AssertionError(path)
 
-    def test_successful_content_jobs_do_not_wait_on_circular_publication(self):
+    def test_successful_build_job_does_not_wait_on_circular_publication(self):
         self.assertEqual(resolver.resolve_dispatched(self.source, "8", self.api)[0], self.source)
 
     def test_each_current_gate_must_succeed(self):
         original = self.jobs
-        for index in range(2):
+        for index in range(len(resolver.REQUIRED_DOCUMENTATION_JOBS)):
             for result in (None, "failure", "skipped"):
                 with self.subTest(gate=original[index]["name"], result=result):
                     self.jobs = [job.copy() for job in original]
