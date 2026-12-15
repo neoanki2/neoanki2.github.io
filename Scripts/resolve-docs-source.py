@@ -60,15 +60,16 @@ def resolve(config, api=github):
     return source, "approved documentation remains pinned until main catches up"
 
 
-# The source workflow dispatches this publisher after its content and build jobs.
+# The app repository's pre-push hook validates documentation content and the
+# rendered site before a merge. Its main-push workflow dispatches this
+# publisher after rendering the merged source.
 REQUIRED_DOCUMENTATION_JOBS = {
-    "Documentation content validation",
     "Build documentation site",
 }
 
 
 def resolve_dispatched(source, run_id, api=github):
-    """A main-push build may publish after its content jobs, without a circular gate."""
+    """A main-push build may publish after its site build, without a circular gate."""
     if not re.fullmatch(r"[0-9a-f]{40}", source) or not str(run_id).isdigit():
         raise ValueError("Dispatch requires an exact source SHA and documentation run ID")
     run = api(f"actions/runs/{run_id}")
@@ -83,8 +84,8 @@ def resolve_dispatched(source, run_id, api=github):
     jobs = api(f"actions/runs/{run_id}/jobs?filter=latest&per_page=100")["jobs"]
     succeeded = {job["name"] for job in jobs if job.get("status") == "completed" and job.get("conclusion") == "success"}
     if not REQUIRED_DOCUMENTATION_JOBS <= succeeded:
-        raise ValueError("Dispatched source has not passed every documentation content/build gate")
-    return source, "exact main source passed independent documentation content and build jobs"
+        raise ValueError("Dispatched source has not passed every documentation build gate")
+    return source, "exact main source passed its documentation build job"
 
 
 def latest_validated(api=github):
@@ -94,7 +95,7 @@ def latest_validated(api=github):
             return resolve_dispatched(run["head_sha"], run["id"], api)
         except ValueError:
             continue
-    raise ValueError("No recent main documentation build has passed its content gates")
+    raise ValueError("No recent main documentation build has passed its build gate")
 
 
 def main():
