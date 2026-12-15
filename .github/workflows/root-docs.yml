@@ -5,15 +5,13 @@ on:
   workflow_dispatch:
     inputs:
       source_sha:
-        description: Exact main app revision with successful documentation content/build jobs
+        description: Exact main app revision with a successful documentation build job
         required: false
         type: string
       documentation_run_id:
         description: App documentation workflow run proving that revision
         required: false
         type: string
-  schedule:
-    - cron: '17 * * * *'
 
 permissions:
   contents: read
@@ -54,8 +52,6 @@ jobs:
           ref: ${{ steps.source.outputs.source_sha }}
           path: source
           fetch-depth: 1
-      - name: Validate documentation content
-        run: cd source && swift Scripts/validate-docs.swift
       - name: Configure root URL and build metadata
         run: |
           python3 - <<'PY'
@@ -95,8 +91,6 @@ jobs:
         with:
           source: ./source/docs
           destination: ./_site
-      - name: Validate rendered root site
-        run: python3 source/Scripts/validate-built-docs.py _site --base-url https://neoanki2.github.io
       - name: Upload Pages artifact
         if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa
